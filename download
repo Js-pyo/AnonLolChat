@@ -1,0 +1,68 @@
+import os
+import re
+from pathlib import Path
+import requests
+
+SAVE_DIR = Path(r"C:\Download\lolchamp")
+LANGUAGE = "ko_KR"
+VERSIONS_URL = "https://ddragon.leagueoflegends.com/api/versions.json"
+
+
+def sanitize_filename(name: str) -> str:
+    """윈도우 파일명에 사용할 수 없는 특수문자 제거"""
+    return re.sub(r'[\\/:*?"<>|]', "_", name).strip()
+
+
+def get_latest_version() -> str:
+    resp = requests.get(VERSIONS_URL, timeout=15)
+    resp.raise_for_status()
+    versions = resp.json()
+    if not versions:
+        raise RuntimeError("버전 목록을 불러오지 못했습니다.")
+    return versions[0]
+
+
+def download_all_champions():
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
+
+    version = get_latest_version()
+    print(f"최신 Data Dragon 버전: {version}")
+
+    champion_json_url = (
+        f"https://ddragon.leagueoflegends.com/cdn/{version}/data/{LANGUAGE}/champion.json"
+    )
+    resp = requests.get(champion_json_url, timeout=15)
+    resp.raise_for_status()
+    champions_data = resp.json().get("data", {})
+
+    total = len(champions_data)
+    print(f"총 {total}개 챔피언 다운로드 시작 -> {SAVE_DIR}\n")
+
+    success_count = 0
+    fail_list = []
+
+    for champ_id, info in champions_data.items():
+        kor_name = sanitize_filename(info.get("name", champ_id))
+        img_url = f"https://ddragon.leagueoflegends.com/cdn/{version}/img/champion/{champ_id}.png"
+        out_path = SAVE_DIR / f"{kor_name}.png"
+
+        try:
+            img_resp = requests.get(img_url, timeout=15)
+            img_resp.raise_for_status()
+            out_path.write_bytes(img_resp.content)
+            success_count += 1
+            print(f"[{success_count}/{total}] 저장 완료: {out_path.name} ({champ_id})")
+        except Exception as e:
+            fail_list.append((champ_id, kor_name, str(e)))
+            print(f"[실패] {kor_name} ({champ_id}): {e}")
+
+    print("\n--- 완료 요약 ---")
+    print(f"성공: {success_count}개 / 전체: {total}개")
+    if fail_list:
+        print("실패 목록:")
+        for champ_id, kor_name, err in fail_list:
+            print(f" - {kor_name} ({champ_id}): {err}")
+
+
+if __name__ == "__main__":
+    download_all_champions()
