@@ -252,19 +252,20 @@
       border-top-left-radius: 3px;
     }
 
-    /* 이모티콘 단독 메시지 스타일 */
+    /* 디스코드 스타일 소형 이모지 */
     .bubble.sticker-only {
       background: transparent;
       border: none;
-      padding: 2px 0;
+      padding: 1px 2px;
     }
 
     .sticker-img {
-      width: 112px;
-      height: 112px;
+      width: 36px;
+      height: 36px;
       object-fit: contain;
-      display: block;
-      border-radius: 10px;
+      display: inline-block;
+      vertical-align: middle;
+      border-radius: 6px;
     }
 
     /* 첨부 이미지 스타일 */
@@ -398,7 +399,7 @@
       border-color: var(--accent);
     }
 
-    /* 하단 영역 (이모티콘 피커 + 답장/이미지 미리보기 + 입력창) */
+    /* 하단 영역 (이모지 피커 + 답장/이미지 미리보기 + 입력창) */
     .bottom-dock {
       position: relative;
       background: var(--bg-bar);
@@ -406,18 +407,18 @@
       flex-shrink: 0;
     }
 
-    /* 이모티콘 피커 팝업 */
+    /* 소형 디스코드 스타일 이모지 피커 */
     .sticker-picker {
       display: none;
       position: absolute;
       bottom: 100%;
       left: 20px;
-      width: 340px;
-      max-height: 310px;
+      width: 286px;
+      max-height: 236px;
       background: var(--bg-bar);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
       flex-direction: column;
       overflow: hidden;
       z-index: 60;
@@ -429,54 +430,47 @@
     }
 
     .sticker-picker-header {
-      padding: 10px 14px;
+      padding: 7px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
+      color: var(--text-muted);
     }
 
     .sticker-grid {
-      padding: 10px;
+      padding: 8px;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
     }
 
-    .sticker-grid::-webkit-scrollbar { width: 6px; }
+    .sticker-grid::-webkit-scrollbar { width: 5px; }
     .sticker-grid::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
 
     .sticker-item {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      padding: 6px 4px;
-      border-radius: 8px;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 7px;
       cursor: pointer;
-      transition: background 0.12s;
+      transition: background 0.12s, transform 0.1s;
     }
 
     .sticker-item:hover {
       background: var(--bg-hover);
+      transform: scale(1.08);
     }
 
     .sticker-item img {
-      width: 56px;
-      height: 56px;
+      width: 30px;
+      height: 30px;
       object-fit: contain;
-    }
-
-    .sticker-item span {
-      margin-top: 3px;
-      font-size: 10.5px;
-      color: var(--text-muted);
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .dock-bar {
@@ -809,10 +803,10 @@
   <div class="chat-box" id="chatBox"></div>
 
   <div class="bottom-dock">
-    <!-- 이모티콘 선택 피커 -->
+    <!-- 이모지 선택 피커 -->
     <div class="sticker-picker" id="stickerPicker">
       <div class="sticker-picker-header">
-        <span>이모티콘</span>
+        <span>이모지</span>
         <button type="button" class="dock-cancel-btn" id="closeStickerBtn" title="닫기">&times;</button>
       </div>
       <div class="sticker-grid" id="stickerGrid"></div>
@@ -843,7 +837,7 @@
         <span id="myName">로딩중</span>
       </button>
 
-      <button type="button" class="tool-btn" id="stickerToggleBtn" title="이모티콘">
+      <button type="button" class="tool-btn" id="stickerToggleBtn" title="이모지">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
@@ -1075,7 +1069,7 @@
     renderChampGrid(e.target.value);
   });
 
-  // 6) 이모티콘 목록 로드 & 피커 제어
+  // 6) 이모지 목록 로드 & 피커 제어
   const stickerPicker = document.getElementById("stickerPicker");
   const stickerToggleBtn = document.getElementById("stickerToggleBtn");
 
@@ -1112,10 +1106,7 @@
       const item = document.createElement("div");
       item.className = "sticker-item";
       item.title = name;
-      item.innerHTML = `
-        <img src="${getStickerImgSrc(name)}" alt="${name}" loading="lazy" />
-        <span>${name}</span>
-      `;
+      item.innerHTML = `<img src="${getStickerImgSrc(name)}" alt="${name}" loading="lazy" />`;
       item.onclick = async () => {
         toggleStickerPicker(false);
         await insertChatMessage({ stickerName: name, text: "" });
@@ -1199,7 +1190,6 @@
 
   document.getElementById("cancelImageBtn").addEventListener("click", clearAttachedImage);
 
-  // 클립보드 이미지 붙여넣기(Ctrl+V) 지원
   document.getElementById("msgInput").addEventListener("paste", (e) => {
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -1246,7 +1236,7 @@
   // 8) 답장(인용) 상태 관리
   function setReply(msg) {
     const previewLabel = msg.sticker_name
-      ? `[이모티콘: ${msg.sticker_name}]`
+      ? `[이모지]`
       : (msg.content || (msg.image_url ? "[이미지]" : ""));
 
     activeReply = { id: msg.id, champ: msg.champ, content: previewLabel };
