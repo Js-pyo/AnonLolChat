@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>롤 익명채팅</title>
+  <link rel="icon" type="image/png" href="icon/matthew.png" />
   <style>
     @font-face {
       font-family: 'Binggrae';
@@ -251,6 +252,43 @@
       border-top-left-radius: 3px;
     }
 
+    /* 이모티콘 단독 메시지 스타일 */
+    .bubble.sticker-only {
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+    }
+
+    .sticker-img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      display: block;
+      border-radius: 10px;
+    }
+
+    /* 첨부 이미지 스타일 */
+    .attached-img {
+      display: block;
+      max-width: 320px;
+      max-height: 280px;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      object-fit: contain;
+      cursor: pointer;
+      background: var(--bg-chat);
+    }
+
+    .attached-img + .msg-text {
+      margin-top: 7px;
+    }
+
+    .quoted-line + .attached-img,
+    .quoted-line + .sticker-img {
+      margin-top: 3px;
+    }
+
     /* 말풍선 내부 한 줄 축약 인용(답장) */
     .quoted-line {
       display: block;
@@ -270,7 +308,7 @@
       text-decoration: underline;
     }
 
-    /* 말풍선 오른쪽 메타/액션 영역 (높이 변화 없음) */
+    /* 말풍선 오른쪽 메타/액션 영역 */
     .side-meta {
       display: flex;
       align-items: center;
@@ -312,7 +350,6 @@
       flex-shrink: 0;
     }
 
-    /* 카운트가 1 이상이거나, 마우스를 올렸을 때만 노출 */
     .vote-btn.has-count,
     .msg-row:hover .vote-btn {
       display: inline-flex;
@@ -361,14 +398,88 @@
       border-color: var(--accent);
     }
 
-    /* 하단 답장 미리보기 바 + 입력창 */
+    /* 하단 영역 (이모티콘 피커 + 답장/이미지 미리보기 + 입력창) */
     .bottom-dock {
+      position: relative;
       background: var(--bg-bar);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .reply-preview {
+    /* 이모티콘 피커 팝업 */
+    .sticker-picker {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      left: 20px;
+      width: 340px;
+      max-height: 310px;
+      background: var(--bg-bar);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 60;
+      margin-bottom: 8px;
+    }
+
+    .sticker-picker.active {
+      display: flex;
+    }
+
+    .sticker-picker-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .sticker-grid {
+      padding: 10px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .sticker-grid::-webkit-scrollbar { width: 6px; }
+    .sticker-grid::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+    .sticker-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .sticker-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .sticker-item img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+
+    .sticker-item span {
+      margin-top: 3px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-bar {
       display: none;
       align-items: center;
       justify-content: space-between;
@@ -379,30 +490,39 @@
       gap: 12px;
     }
 
-    .reply-preview.active {
+    .dock-bar.active {
       display: flex;
     }
 
-    .reply-preview-info {
+    .dock-info {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
       color: var(--text-muted);
     }
 
-    .reply-preview-badge {
+    .dock-badge {
       font-weight: 700;
+      color: var(--accent);
       flex-shrink: 0;
     }
 
-    .reply-preview-text {
+    .dock-text {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .reply-cancel-btn {
+    .dock-thumb {
+      width: 28px;
+      height: 28px;
+      object-fit: cover;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .dock-cancel-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
@@ -412,7 +532,7 @@
       padding: 0 4px;
     }
 
-    .reply-cancel-btn:hover {
+    .dock-cancel-btn:hover {
       color: var(--text-main);
     }
 
@@ -420,7 +540,7 @@
       padding: 12px 20px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .mini-profile-btn {
@@ -459,7 +579,34 @@
       text-overflow: ellipsis;
     }
 
-    .input-area input {
+    .tool-btn {
+      width: 38px;
+      height: 38px;
+      background: var(--bg-chat);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .tool-btn:hover,
+    .tool-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--bg-hover);
+    }
+
+    .tool-btn svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .input-area input[type="text"] {
       flex: 1;
       background: var(--bg-chat);
       border: 1px solid var(--border);
@@ -471,7 +618,7 @@
       transition: border-color 0.15s;
     }
 
-    .input-area input:focus {
+    .input-area input[type="text"]:focus {
       border-color: var(--accent);
     }
 
@@ -493,7 +640,7 @@
       background: var(--accent-hover);
     }
 
-    /* 프로필 선택 모달 */
+    /* 프로필 선택 모달 & 이미지 확대 모달 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -631,6 +778,14 @@
       padding: 40px 0;
       font-size: 14px;
     }
+
+    .lightbox-img {
+      max-width: 90vw;
+      max-height: 88vh;
+      border-radius: 12px;
+      object-fit: contain;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
   </style>
 </head>
 <body>
@@ -654,12 +809,32 @@
   <div class="chat-box" id="chatBox"></div>
 
   <div class="bottom-dock">
-    <div class="reply-preview" id="replyPreview">
-      <div class="reply-preview-info">
-        <span class="reply-preview-badge" id="replyTargetName">↳ 챔피언:</span>
-        <span class="reply-preview-text" id="replyTargetText"></span>
+    <!-- 이모티콘 선택 피커 -->
+    <div class="sticker-picker" id="stickerPicker">
+      <div class="sticker-picker-header">
+        <span>이모티콘</span>
+        <button type="button" class="dock-cancel-btn" id="closeStickerBtn" title="닫기">&times;</button>
       </div>
-      <button type="button" class="reply-cancel-btn" id="cancelReplyBtn" title="답장 취소">&times;</button>
+      <div class="sticker-grid" id="stickerGrid"></div>
+    </div>
+
+    <!-- 답장 미리보기 바 -->
+    <div class="dock-bar" id="replyPreview">
+      <div class="dock-info">
+        <span class="dock-badge" id="replyTargetName">↳ 챔피언:</span>
+        <span class="dock-text" id="replyTargetText"></span>
+      </div>
+      <button type="button" class="dock-cancel-btn" id="cancelReplyBtn" title="답장 취소">&times;</button>
+    </div>
+
+    <!-- 이미지 첨부 미리보기 바 -->
+    <div class="dock-bar" id="imagePreviewBar">
+      <div class="dock-info">
+        <img class="dock-thumb" id="imagePreviewThumb" src="" alt="첨부 미리보기" />
+        <span class="dock-badge">이미지 첨부:</span>
+        <span class="dock-text" id="imagePreviewName"></span>
+      </div>
+      <button type="button" class="dock-cancel-btn" id="cancelImageBtn" title="첨부 취소">&times;</button>
     </div>
 
     <form class="input-area" onsubmit="sendMessage(event)">
@@ -667,8 +842,27 @@
         <img id="myAvatar" src="" alt="프로필" />
         <span id="myName">로딩중</span>
       </button>
-      <input type="text" id="msgInput" placeholder="메시지를 입력하세요..." autocomplete="off" required />
-      <button type="submit">전송</button>
+
+      <button type="button" class="tool-btn" id="stickerToggleBtn" title="이모티콘">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+          <line x1="9" y1="9" x2="9.01" y2="9"></line>
+          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+        </svg>
+      </button>
+
+      <button type="button" class="tool-btn" id="imageAttachBtn" title="이미지 첨부">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+      </button>
+      <input type="file" id="imageFileInput" accept="image/*" hidden />
+
+      <input type="text" id="msgInput" placeholder="메시지를 입력하세요..." autocomplete="off" />
+      <button type="submit" id="sendSubmitBtn">전송</button>
     </form>
   </div>
 </div>
@@ -689,11 +883,17 @@
   </div>
 </div>
 
+<!-- 이미지 확대 모달 -->
+<div class="modal-backdrop" id="lightboxModal">
+  <img class="lightbox-img" id="lightboxImg" src="" alt="확대 이미지" />
+</div>
+
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@latest";
 
   const SUPABASE_URL = "https://canqzyfgvbqcgmdcyeql.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_v1zlZYxozlRyQm08MKK6jg_9OhOtpu8";
+  const STORAGE_BUCKET = "chat-images";
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -711,7 +911,7 @@
     applyTheme(next);
   });
 
-  // 2) 사운드 효과 (Web Audio API) & 음소거 토글
+  // 2) 사운드 효과 & 음소거 토글
   const soundToggleBtn = document.getElementById("soundToggleBtn");
   let isMuted = localStorage.getItem("chatMuted") === "true";
   let audioCtx = null;
@@ -774,10 +974,13 @@
   }
 
   let allChamps = [];
+  let allStickers = [];
   let currentChamp = "";
   let lastMessageId = 0;
   let lastRenderedChamp = null;
   let activeReply = null;
+  let selectedImageFile = null;
+  let isSending = false;
   const renderedIds = new Set();
 
   // 4) 접속자 수 Presence
@@ -803,14 +1006,18 @@
     });
 
   // 5) 챔피언 프로필 선택 UI
-  function getImgSrc(champName) {
+  function getChampImgSrc(champName) {
     return `images/${encodeURIComponent(champName)}.png`;
+  }
+
+  function getStickerImgSrc(stickerName) {
+    return `icon/${encodeURIComponent(stickerName)}.png`;
   }
 
   function updateMyProfileUI() {
     if (!currentChamp) return;
     document.getElementById("myName").textContent = currentChamp;
-    document.getElementById("myAvatar").src = getImgSrc(currentChamp);
+    document.getElementById("myAvatar").src = getChampImgSrc(currentChamp);
     sessionStorage.setItem("myChamp", currentChamp);
   }
 
@@ -832,7 +1039,7 @@
       const div = document.createElement("div");
       div.className = `champ-item ${champ === currentChamp ? "selected" : ""}`;
       div.innerHTML = `
-        <img src="${getImgSrc(champ)}" alt="${champ}" loading="lazy" />
+        <img src="${getChampImgSrc(champ)}" alt="${champ}" loading="lazy" />
         <span title="${champ}">${champ}</span>
       `;
       div.onclick = () => {
@@ -863,18 +1070,61 @@
   profileModal.addEventListener("click", (e) => {
     if (e.target === profileModal) closeProfileModal();
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (profileModal.classList.contains("active")) closeProfileModal();
-      else if (activeReply) clearReply();
-    }
-  });
 
   champSearchInput.addEventListener("input", (e) => {
     renderChampGrid(e.target.value);
   });
 
-  async function initChamps() {
+  // 6) 이모티콘 목록 로드 & 피커 제어
+  const stickerPicker = document.getElementById("stickerPicker");
+  const stickerToggleBtn = document.getElementById("stickerToggleBtn");
+
+  function toggleStickerPicker(forceState = null) {
+    const next = forceState !== null ? forceState : !stickerPicker.classList.contains("active");
+    stickerPicker.classList.toggle("active", next);
+    stickerToggleBtn.classList.toggle("active", next);
+  }
+
+  stickerToggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleStickerPicker();
+  });
+
+  document.getElementById("closeStickerBtn").addEventListener("click", () => {
+    toggleStickerPicker(false);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (
+      stickerPicker.classList.contains("active") &&
+      !stickerPicker.contains(e.target) &&
+      !stickerToggleBtn.contains(e.target)
+    ) {
+      toggleStickerPicker(false);
+    }
+  });
+
+  function renderStickerGrid() {
+    const grid = document.getElementById("stickerGrid");
+    grid.innerHTML = "";
+
+    allStickers.forEach((name) => {
+      const item = document.createElement("div");
+      item.className = "sticker-item";
+      item.title = name;
+      item.innerHTML = `
+        <img src="${getStickerImgSrc(name)}" alt="${name}" loading="lazy" />
+        <span>${name}</span>
+      `;
+      item.onclick = async () => {
+        toggleStickerPicker(false);
+        await insertChatMessage({ stickerName: name, text: "" });
+      };
+      grid.appendChild(item);
+    });
+  }
+
+  async function initAssets() {
     try {
       const res = await fetch("./champs.json");
       allChamps = await res.json();
@@ -888,13 +1138,120 @@
     } catch (err) {
       console.error("champs.json 로드 실패:", err);
     }
+
+    try {
+      const res = await fetch("./icons.json");
+      const list = await res.json();
+      allStickers = list.filter((name) => name.toLowerCase() !== "matthew");
+      renderStickerGrid();
+    } catch (err) {
+      console.error("icons.json 로드 실패:", err);
+    }
   }
 
-  // 6) 답장(인용) 상태 관리
+  // 7) 이미지 첨부 & 라이트박스
+  const imageFileInput = document.getElementById("imageFileInput");
+  const imageAttachBtn = document.getElementById("imageAttachBtn");
+  const imagePreviewBar = document.getElementById("imagePreviewBar");
+  const imagePreviewThumb = document.getElementById("imagePreviewThumb");
+  const imagePreviewName = document.getElementById("imagePreviewName");
+  let previewObjectUrl = null;
+
+  imageAttachBtn.addEventListener("click", () => imageFileInput.click());
+
+  function setAttachedImage(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("이미지 파일만 첨부할 수 있습니다.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("5MB 이하의 이미지만 첨부할 수 있습니다.");
+      return;
+    }
+    clearAttachedImage();
+    selectedImageFile = file;
+    previewObjectUrl = URL.createObjectURL(file);
+    imagePreviewThumb.src = previewObjectUrl;
+    imagePreviewName.textContent = file.name;
+    imagePreviewBar.classList.add("active");
+    imageAttachBtn.classList.add("active");
+  }
+
+  function clearAttachedImage() {
+    selectedImageFile = null;
+    imageFileInput.value = "";
+    imagePreviewBar.classList.remove("active");
+    imageAttachBtn.classList.remove("active");
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+    imagePreviewThumb.src = "";
+    imagePreviewName.textContent = "";
+  }
+
+  imageFileInput.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setAttachedImage(e.target.files[0]);
+    }
+  });
+
+  document.getElementById("cancelImageBtn").addEventListener("click", clearAttachedImage);
+
+  // 클립보드 이미지 붙여넣기(Ctrl+V) 지원
+  document.getElementById("msgInput").addEventListener("paste", (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          setAttachedImage(file);
+          break;
+        }
+      }
+    }
+  });
+
+  const lightboxModal = document.getElementById("lightboxModal");
+  const lightboxImg = document.getElementById("lightboxImg");
+
+  function openLightbox(src) {
+    lightboxImg.src = src;
+    lightboxModal.classList.add("active");
+  }
+
+  lightboxModal.addEventListener("click", () => {
+    lightboxModal.classList.remove("active");
+    lightboxImg.src = "";
+  });
+
+  async function uploadImageToStorage(file) {
+    const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const filePath = `${mySessionId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext || "png"}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, file, { contentType: file.type, upsert: false });
+
+    if (uploadError) {
+      throw new Error("이미지 업로드 실패: " + uploadError.message);
+    }
+
+    const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
+  // 8) 답장(인용) 상태 관리
   function setReply(msg) {
-    activeReply = { id: msg.id, champ: msg.champ, content: msg.content };
+    const previewLabel = msg.sticker_name
+      ? `[이모티콘: ${msg.sticker_name}]`
+      : (msg.content || (msg.image_url ? "[이미지]" : ""));
+
+    activeReply = { id: msg.id, champ: msg.champ, content: previewLabel };
     document.getElementById("replyTargetName").textContent = `↳ ${msg.champ}:`;
-    document.getElementById("replyTargetText").textContent = msg.content.replace(/\s+/g, " ");
+    document.getElementById("replyTargetText").textContent = previewLabel.replace(/\s+/g, " ");
     document.getElementById("replyPreview").classList.add("active");
     document.getElementById("msgInput").focus();
   }
@@ -906,6 +1263,20 @@
 
   document.getElementById("cancelReplyBtn").addEventListener("click", clearReply);
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (lightboxModal.classList.contains("active")) {
+        lightboxModal.classList.remove("active");
+      } else if (profileModal.classList.contains("active")) {
+        closeProfileModal();
+      } else if (stickerPicker.classList.contains("active")) {
+        toggleStickerPicker(false);
+      } else if (activeReply) {
+        clearReply();
+      }
+    }
+  });
+
   function scrollToMessage(targetId) {
     const el = document.getElementById(`msg-${targetId}`);
     if (!el) return;
@@ -914,7 +1285,7 @@
     setTimeout(() => el.classList.remove("highlight"), 1200);
   }
 
-  // 7) 추천 / 비추천 처리 (0개면 숨김, 1개 이상이면 상시 표시)
+  // 9) 추천 / 비추천 처리
   function applyVoteButtonState(row, msgId, likes, dislikes) {
     const likeCountEl = row.querySelector(".like-count");
     const dislikeCountEl = row.querySelector(".dislike-count");
@@ -976,7 +1347,7 @@
     applyVoteButtonState(row, data.id, likes, dislikes);
   }
 
-  // 8) 채팅 초기화
+  // 10) 채팅 초기화
   document.getElementById("clearChatBtn").addEventListener("click", async () => {
     if (!confirm("모든 채팅 내역을 초기화할까요? (모든 참여자 화면에서 삭제됩니다)")) return;
 
@@ -1002,14 +1373,14 @@
     clearReply();
   }
 
-  // 9) 메시지 렌더링
+  // 11) 메시지 렌더링
   function formatTime(isoStr) {
     const date = new Date(isoStr);
     return date.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
   }
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, (m) => ({
+    return (str || "").replace(/[&<>"']/g, (m) => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
@@ -1044,18 +1415,31 @@
 
     const avatarHtml = isSameSender
       ? `<div class="avatar-slot"></div>`
-      : `<div class="avatar-slot"><img class="avatar" src="${getImgSrc(data.champ)}" alt="${data.champ}" /></div>`;
+      : `<div class="avatar-slot"><img class="avatar" src="${getChampImgSrc(data.champ)}" alt="${escapeHtml(data.champ)}" /></div>`;
 
     const nameHtml = isSameSender
       ? ""
       : `<span class="sender-name">${escapeHtml(data.champ)}</span>`;
 
     const singleLineQuote = data.reply_to
-      ? `${data.reply_to.champ}: ${data.reply_to.content.replace(/\s+/g, " ")}`
+      ? `${data.reply_to.champ}: ${(data.reply_to.content || "").replace(/\s+/g, " ")}`
       : "";
 
     const quoteHtml = data.reply_to
       ? `<span class="quoted-line" title="${escapeHtml(singleLineQuote)}">↳ ${escapeHtml(singleLineQuote)}</span>`
+      : "";
+
+    const isStickerOnly = Boolean(data.sticker_name) && !data.content && !data.image_url;
+    const stickerHtml = data.sticker_name
+      ? `<img class="sticker-img" src="${getStickerImgSrc(data.sticker_name)}" alt="${escapeHtml(data.sticker_name)}" title="${escapeHtml(data.sticker_name)}" />`
+      : "";
+
+    const imageHtml = data.image_url
+      ? `<img class="attached-img" src="${escapeHtml(data.image_url)}" alt="첨부 이미지" />`
+      : "";
+
+    const textHtml = data.content
+      ? `<div class="msg-text">${escapeHtml(data.content)}</div>`
       : "";
 
     row.innerHTML = `
@@ -1063,7 +1447,7 @@
       <div class="msg-content">
         ${nameHtml}
         <div class="bubble-wrap">
-          <div class="bubble">${quoteHtml}${escapeHtml(data.content)}</div>
+          <div class="bubble ${isStickerOnly ? "sticker-only" : ""}">${quoteHtml}${stickerHtml}${imageHtml}${textHtml}</div>
           <div class="side-meta">
             <span class="time">${formatTime(data.created_at)}</span>
             <div class="inline-votes">
@@ -1091,6 +1475,11 @@
       quotedEl.addEventListener("click", () => scrollToMessage(data.reply_to.id));
     }
 
+    const attachedImgEl = row.querySelector(".attached-img");
+    if (attachedImgEl) {
+      attachedImgEl.addEventListener("click", () => openLightbox(data.image_url));
+    }
+
     chatBox.appendChild(row);
 
     if (playSoundOnArrive && data.session_id !== mySessionId) {
@@ -1102,7 +1491,7 @@
     }
   }
 
-  // 10) 메시지 불러오기 & 전송 & Realtime 구독
+  // 12) 메시지 불러오기 & 전송 & Realtime 구독
   async function fetchMessages(initial = false) {
     let query = supabase
       .from("messages")
@@ -1129,14 +1518,9 @@
     }
   }
 
-  window.sendMessage = async (e) => {
-    e.preventDefault();
-    const input = document.getElementById("msgInput");
-    const text = input.value.trim();
-    if (!text || !currentChamp) return;
-
+  async function insertChatMessage({ text = "", imageUrl = null, stickerName = null }) {
+    if (!currentChamp) return;
     const replyPayload = activeReply ? { ...activeReply } : null;
-    input.value = "";
     clearReply();
 
     const { data, error } = await supabase
@@ -1145,6 +1529,8 @@
         session_id: mySessionId,
         champ: currentChamp,
         content: text,
+        image_url: imageUrl,
+        sticker_name: stickerName,
         reply_to: replyPayload
       }])
       .select();
@@ -1158,6 +1544,38 @@
     playPopSound("send");
     if (data && data[0]) {
       appendMessage(data[0], false);
+    }
+  }
+
+  window.sendMessage = async (e) => {
+    e.preventDefault();
+    if (isSending) return;
+
+    const input = document.getElementById("msgInput");
+    const submitBtn = document.getElementById("sendSubmitBtn");
+    const text = input.value.trim();
+
+    if (!text && !selectedImageFile) return;
+
+    isSending = true;
+    submitBtn.disabled = true;
+
+    try {
+      let uploadedUrl = null;
+      if (selectedImageFile) {
+        uploadedUrl = await uploadImageToStorage(selectedImageFile);
+      }
+
+      input.value = "";
+      clearAttachedImage();
+      await insertChatMessage({ text, imageUrl: uploadedUrl, stickerName: null });
+    } catch (err) {
+      alert(err.message || "전송 중 오류가 발생했습니다.");
+      console.error(err);
+    } finally {
+      isSending = false;
+      submitBtn.disabled = false;
+      input.focus();
     }
   };
 
@@ -1182,7 +1600,7 @@
 
   setInterval(() => fetchMessages(false), 2000);
 
-  await initChamps();
+  await initAssets();
   await fetchMessages(true);
 </script>
 </body>
