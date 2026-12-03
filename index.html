@@ -32,16 +32,16 @@
       --text-muted: #64748b;
       --bubble-bg: #ffffff;
       --bubble-border: #e2e8f0;
-      --quote-bg: #f8fafc;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --accent-text: #ffffff;
+      --like-color: #16a34a;
+      --like-bg: rgba(22, 163, 74, 0.12);
+      --dislike-color: #dc2626;
+      --dislike-bg: rgba(220, 38, 38, 0.12);
       --danger: #ef4444;
-      --danger-hover: #dc2626;
       --online-dot: #16a34a;
       --scrollbar: #94a3b8;
-      --vote-active-like: rgba(37, 99, 235, 0.12);
-      --vote-active-dislike: rgba(239, 68, 68, 0.12);
     }
 
     body.dark {
@@ -54,16 +54,16 @@
       --text-muted: #94a3b8;
       --bubble-bg: #1e293b;
       --bubble-border: #2d3a4f;
-      --quote-bg: #0f172a;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --accent-text: #ffffff;
+      --like-color: #22c55e;
+      --like-bg: rgba(34, 197, 94, 0.18);
+      --dislike-color: #f87171;
+      --dislike-bg: rgba(248, 113, 113, 0.18);
       --danger: #f87171;
-      --danger-hover: #ef4444;
       --online-dot: #22c55e;
       --scrollbar: #334155;
-      --vote-active-like: rgba(59, 130, 246, 0.22);
-      --vote-active-dislike: rgba(248, 113, 113, 0.22);
     }
 
     * {
@@ -219,7 +219,7 @@
     .msg-content {
       display: flex;
       flex-direction: column;
-      max-width: 74%;
+      max-width: 82%;
     }
 
     .sender-name {
@@ -251,39 +251,32 @@
       border-top-left-radius: 3px;
     }
 
-    /* 말풍선 내부 인용(답장) 박스 */
-    .quoted-box {
-      background: var(--quote-bg);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      padding: 5px 9px;
-      margin-bottom: 6px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-
-    .quoted-box:hover {
-      opacity: 0.85;
-    }
-
-    .quoted-author {
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 2px;
-    }
-
-    .quoted-text {
+    /* 말풍선 내부 한 줄 축약 인용(답장) */
+    .quoted-line {
+      display: block;
+      font-size: 11.5px;
       color: var(--text-muted);
+      border-bottom: 1px solid var(--bubble-border);
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+      max-width: 260px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 280px;
+      cursor: pointer;
     }
 
-    .meta-side {
+    .quoted-line:hover {
+      text-decoration: underline;
+    }
+
+    /* 말풍선 오른쪽 메타/액션 영역 (높이 변화 없음) */
+    .side-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-shrink: 0;
+      height: 22px;
     }
 
     .time {
@@ -292,66 +285,80 @@
       white-space: nowrap;
     }
 
+    .inline-votes {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .vote-btn {
+      display: none;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg-surface);
+      border: 1px solid var(--bubble-border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      height: 21px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .vote-btn svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    /* 카운트가 1 이상이거나, 마우스를 올렸을 때만 노출 */
+    .vote-btn.has-count,
+    .msg-row:hover .vote-btn {
+      display: inline-flex;
+    }
+
+    .vote-btn.like-btn {
+      color: var(--like-color);
+    }
+
+    .vote-btn.like-btn:hover,
+    .vote-btn.like-btn.voted-like {
+      background: var(--like-bg);
+      border-color: var(--like-color);
+    }
+
+    .vote-btn.dislike-btn {
+      color: var(--dislike-color);
+    }
+
+    .vote-btn.dislike-btn:hover,
+    .vote-btn.dislike-btn.voted-dislike {
+      background: var(--dislike-bg);
+      border-color: var(--dislike-color);
+    }
+
     .reply-trigger {
-      background: transparent;
-      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--bubble-border);
       color: var(--text-muted);
       border-radius: 6px;
-      padding: 2px 7px;
+      padding: 0 7px;
+      height: 21px;
       font-size: 11px;
       cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+      transition: color 0.15s, border-color 0.15s;
     }
 
     .msg-row:hover .reply-trigger {
-      opacity: 1;
+      display: inline-flex;
     }
 
     .reply-trigger:hover {
       color: var(--accent);
       border-color: var(--accent);
-    }
-
-    /* 추천 / 비추천 바 */
-    .vote-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
-    .vote-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--bg-surface);
-      border: 1px solid var(--bubble-border);
-      color: var(--text-muted);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 11.5px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-
-    .vote-btn:hover {
-      border-color: var(--border);
-      color: var(--text-main);
-    }
-
-    .vote-btn.voted-like {
-      background: var(--vote-active-like);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .vote-btn.voted-dislike {
-      background: var(--vote-active-dislike);
-      border-color: var(--danger);
-      color: var(--danger);
-      font-weight: 700;
     }
 
     /* 하단 답장 미리보기 바 + 입력창 */
@@ -365,10 +372,10 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 20px;
+      padding: 7px 20px;
       background: var(--bg-chat);
       border-bottom: 1px solid var(--border);
-      font-size: 12.5px;
+      font-size: 12px;
       gap: 12px;
     }
 
@@ -379,18 +386,17 @@
     .reply-preview-info {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
+      color: var(--text-muted);
     }
 
     .reply-preview-badge {
-      color: var(--accent);
       font-weight: 700;
       flex-shrink: 0;
     }
 
     .reply-preview-text {
-      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -595,7 +601,7 @@
     }
 
     .champ-item.selected {
-      background: var(--vote-active-like);
+      background: rgba(37, 99, 235, 0.14);
       border-color: var(--accent);
     }
 
@@ -650,7 +656,7 @@
   <div class="bottom-dock">
     <div class="reply-preview" id="replyPreview">
       <div class="reply-preview-info">
-        <span class="reply-preview-badge" id="replyTargetName">@챔피언에게 답장</span>
+        <span class="reply-preview-badge" id="replyTargetName">↳ 챔피언:</span>
         <span class="reply-preview-text" id="replyTargetText"></span>
       </div>
       <button type="button" class="reply-cancel-btn" id="cancelReplyBtn" title="답장 취소">&times;</button>
@@ -762,7 +768,7 @@
     sessionStorage.setItem("sessionId", mySessionId);
   }
 
-  const myVotes = JSON.parse(sessionStorage.getItem("myVotes") || "{}"); // { [msgId]: 'like' | 'dislike' }
+  const myVotes = JSON.parse(sessionStorage.getItem("myVotes") || "{}");
   function saveVotes() {
     sessionStorage.setItem("myVotes", JSON.stringify(myVotes));
   }
@@ -771,7 +777,7 @@
   let currentChamp = "";
   let lastMessageId = 0;
   let lastRenderedChamp = null;
-  let activeReply = null; // { id, champ, content }
+  let activeReply = null;
   const renderedIds = new Set();
 
   // 4) 접속자 수 Presence
@@ -887,8 +893,8 @@
   // 6) 답장(인용) 상태 관리
   function setReply(msg) {
     activeReply = { id: msg.id, champ: msg.champ, content: msg.content };
-    document.getElementById("replyTargetName").textContent = `${msg.champ}에게 답장`;
-    document.getElementById("replyTargetText").textContent = msg.content;
+    document.getElementById("replyTargetName").textContent = `↳ ${msg.champ}:`;
+    document.getElementById("replyTargetText").textContent = msg.content.replace(/\s+/g, " ");
     document.getElementById("replyPreview").classList.add("active");
     document.getElementById("msgInput").focus();
   }
@@ -908,22 +914,31 @@
     setTimeout(() => el.classList.remove("highlight"), 1200);
   }
 
-  // 7) 추천 / 비추천 처리
-  async function handleVote(msgId, type) {
-    const row = document.getElementById(`msg-${msgId}`);
-    if (!row) return;
-
+  // 7) 추천 / 비추천 처리 (0개면 숨김, 1개 이상이면 상시 표시)
+  function applyVoteButtonState(row, msgId, likes, dislikes) {
     const likeCountEl = row.querySelector(".like-count");
     const dislikeCountEl = row.querySelector(".dislike-count");
     const likeBtn = row.querySelector(".like-btn");
     const dislikeBtn = row.querySelector(".dislike-btn");
 
-    let likes = parseInt(likeCountEl.textContent, 10) || 0;
-    let dislikes = parseInt(dislikeCountEl.textContent, 10) || 0;
+    likeCountEl.textContent = likes > 0 ? likes : "";
+    dislikeCountEl.textContent = dislikes > 0 ? dislikes : "";
+
+    likeBtn.classList.toggle("has-count", likes > 0);
+    dislikeBtn.classList.toggle("has-count", dislikes > 0);
+    likeBtn.classList.toggle("voted-like", myVotes[msgId] === "like");
+    dislikeBtn.classList.toggle("voted-dislike", myVotes[msgId] === "dislike");
+  }
+
+  async function handleVote(msgId, type) {
+    const row = document.getElementById(`msg-${msgId}`);
+    if (!row) return;
+
+    let likes = parseInt(row.dataset.likes || "0", 10);
+    let dislikes = parseInt(row.dataset.dislikes || "0", 10);
     const prevVote = myVotes[msgId];
 
     if (prevVote === type) {
-      // 동일 버튼 재클릭 시 취소
       if (type === "like") likes = Math.max(0, likes - 1);
       else dislikes = Math.max(0, dislikes - 1);
       delete myVotes[msgId];
@@ -936,11 +951,10 @@
       myVotes[msgId] = type;
     }
 
+    row.dataset.likes = String(likes);
+    row.dataset.dislikes = String(dislikes);
     saveVotes();
-    likeCountEl.textContent = likes;
-    dislikeCountEl.textContent = dislikes;
-    likeBtn.classList.toggle("voted-like", myVotes[msgId] === "like");
-    dislikeBtn.classList.toggle("voted-dislike", myVotes[msgId] === "dislike");
+    applyVoteButtonState(row, msgId, likes, dislikes);
 
     const { error } = await supabase
       .from("messages")
@@ -955,8 +969,11 @@
   function updateVoteUI(data) {
     const row = document.getElementById(`msg-${data.id}`);
     if (!row) return;
-    row.querySelector(".like-count").textContent = data.likes ?? 0;
-    row.querySelector(".dislike-count").textContent = data.dislikes ?? 0;
+    const likes = data.likes ?? 0;
+    const dislikes = data.dislikes ?? 0;
+    row.dataset.likes = String(likes);
+    row.dataset.dislikes = String(dislikes);
+    applyVoteButtonState(row, data.id, likes, dislikes);
   }
 
   // 8) 채팅 초기화
@@ -1001,6 +1018,9 @@
     }[m]));
   }
 
+  const THUMB_UP_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h4V9H2v11zm20-9.5c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L13.17 2 7.59 7.59C7.22 7.95 7 8.45 7 9v9c0 1.1.9 2 2 2h7c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-1.5z"/></svg>`;
+  const THUMB_DOWN_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 4h-4v11h4V4zM2 13.5c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L10.83 22l5.58-5.59c.37-.36.59-.86.59-1.41V6c0-1.1-.9-2-2-2H8c-.83 0-1.54.5-1.84 1.22L3.14 12.27c-.09.23-.14.47-.14.73v.5z"/></svg>`;
+
   function appendMessage(data, playSoundOnArrive = false) {
     if (data.id && renderedIds.has(data.id)) return;
     if (data.id) {
@@ -1013,9 +1033,14 @@
     const isSameSender = lastRenderedChamp === data.champ;
     lastRenderedChamp = data.champ;
 
+    const likes = data.likes ?? 0;
+    const dislikes = data.dislikes ?? 0;
+
     const row = document.createElement("div");
     row.id = `msg-${data.id}`;
     row.className = `msg-row ${isSameSender ? "same-sender" : ""}`;
+    row.dataset.likes = String(likes);
+    row.dataset.dislikes = String(dislikes);
 
     const avatarHtml = isSameSender
       ? `<div class="avatar-slot"></div>`
@@ -1025,14 +1050,13 @@
       ? ""
       : `<span class="sender-name">${escapeHtml(data.champ)}</span>`;
 
-    const quoteHtml = data.reply_to
-      ? `<div class="quoted-box" data-target-id="${data.reply_to.id}">
-           <div class="quoted-author">${escapeHtml(data.reply_to.champ)}</div>
-           <div class="quoted-text">${escapeHtml(data.reply_to.content)}</div>
-         </div>`
+    const singleLineQuote = data.reply_to
+      ? `${data.reply_to.champ}: ${data.reply_to.content.replace(/\s+/g, " ")}`
       : "";
 
-    const voted = myVotes[data.id];
+    const quoteHtml = data.reply_to
+      ? `<span class="quoted-line" title="${escapeHtml(singleLineQuote)}">↳ ${escapeHtml(singleLineQuote)}</span>`
+      : "";
 
     row.innerHTML = `
       ${avatarHtml}
@@ -1040,27 +1064,29 @@
         ${nameHtml}
         <div class="bubble-wrap">
           <div class="bubble">${quoteHtml}${escapeHtml(data.content)}</div>
-          <div class="meta-side">
+          <div class="side-meta">
             <span class="time">${formatTime(data.created_at)}</span>
+            <div class="inline-votes">
+              <button type="button" class="vote-btn like-btn" title="추천">
+                ${THUMB_UP_SVG}<span class="like-count"></span>
+              </button>
+              <button type="button" class="vote-btn dislike-btn" title="비추천">
+                ${THUMB_DOWN_SVG}<span class="dislike-count"></span>
+              </button>
+            </div>
             <button type="button" class="reply-trigger">답장</button>
           </div>
         </div>
-        <div class="vote-bar">
-          <button type="button" class="vote-btn like-btn ${voted === "like" ? "voted-like" : ""}">
-            👍 <span class="like-count">${data.likes ?? 0}</span>
-          </button>
-          <button type="button" class="vote-btn dislike-btn ${voted === "dislike" ? "voted-dislike" : ""}">
-            👎 <span class="dislike-count">${data.dislikes ?? 0}</span>
-          </button>
-        </div>
       </div>
     `;
+
+    applyVoteButtonState(row, data.id, likes, dislikes);
 
     row.querySelector(".reply-trigger").addEventListener("click", () => setReply(data));
     row.querySelector(".like-btn").addEventListener("click", () => handleVote(data.id, "like"));
     row.querySelector(".dislike-btn").addEventListener("click", () => handleVote(data.id, "dislike"));
 
-    const quotedEl = row.querySelector(".quoted-box");
+    const quotedEl = row.querySelector(".quoted-line");
     if (quotedEl && data.reply_to?.id) {
       quotedEl.addEventListener("click", () => scrollToMessage(data.reply_to.id));
     }
